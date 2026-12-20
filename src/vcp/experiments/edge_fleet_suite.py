@@ -3,6 +3,7 @@ from __future__ import annotations
 """엣지 트랙 클라우드 시뮬레이션(사전 등록 docs/42 2·3절): 다중 장치 분산 선별 F1~F4와 에너지 모델 M1.
 
 단계
+- coordsel(탐색, docs/43): 서버 몫 조정 할당(quota="coordinated")으로 같은 분석 → summary/fleet_selection_coordinated.json
 - selection: 장치 수 N ∈ {1, 2, …, 128}에서 선별 수준 통계(정책 학습 없음) → summary/fleet_selection.json
 - closed: v4 정책을 full·random_shared·care·care_fleet16·care_fleet64로 학습해 새 test5에서 폐루프 평가
   학습·평가는 v4 스위트의 작업 캐시(exp_130/runs)를 그대로 쓴다.
@@ -47,7 +48,7 @@ def _write(name: str, obj: Any) -> Path:
     return p
 
 
-def stage_selection(cfg: V4Config) -> dict[str, Any]:
+def stage_selection(cfg: V4Config, quota: str = "local") -> dict[str, Any]:
     from ..edge.fleet import fleet_select_mask, selection_summary
 
     _worker_init({k: (str(v) if isinstance(v, Path) else v) for k, v in asdict(cfg).items()})
@@ -56,19 +57,20 @@ def stage_selection(cfg: V4Config) -> dict[str, Any]:
     v3c = cfg.v3()
     ep, y = pool["ep"], pool["y"]
     valid = P["clip"] >= 0
-    out: dict[str, Any] = {"pool": {"n_frames": int(len(ep)), "n_episodes": int(len(np.unique(ep))), "n_clip_frames": int(valid.sum())}, "lam": float(v3c.lam), "reservoir": float(v3c.reservoir), "budget": BUDGET, "rows": []}
+    out: dict[str, Any] = {"quota": quota, "pool": {"n_frames": int(len(ep)), "n_episodes": int(len(np.unique(ep))), "n_clip_frames": int(valid.sum())}, "lam": float(v3c.lam), "reservoir": float(v3c.reservoir), "budget": BUDGET, "rows": []}
     for seed in SEEDS:
         base = 1000 + seed
         central, _ = fleet_select_mask(s["event_score"], BUDGET, ep, cfg.clip_len, 1, base, float(v3c.reservoir), entropy=s["entropy"], lam=float(v3c.lam))
         for method in ("care", "random"):
             for n_dev in SEL_DEVICES:
                 score = s["event_score"] if method == "care" else None
-                m, info = fleet_select_mask(score, BUDGET, ep, cfg.clip_len, n_dev, base, float(v3c.reservoir), entropy=s["entropy"] if score is not None else None, lam=float(v3c.lam) if score is not None else 0.0)
+                m, info = fleet_select_mask(score, BUDGET, ep, cfg.clip_len, n_dev, base, float(v3c.reservoir), entropy=s["entropy"] if score is not None else None, lam=float(v3c.lam) if score is not None else 0.0, quota=quota)
                 row = {"seed": seed, "method": method, "n_devices": n_dev, "k_total": info["k_total"], "r_total": info["r_total"], "eff_reservoir": info["r_total"] / max(1, info["k_total"]), "max_peak_kept": max([p for p in info["peak_kept_dev"] if p is not None], default=None), "max_k_dev": max(info["k_dev"])}
                 row |= selection_summary(m, y, ep, HAZARD_IDS, ref_mask=central)
                 out["rows"].append(row)
         logger.info("선별 분석 시드 %d 완료", seed)
-    _write("fleet_selection.json", out)
+    # local은 사전 등록(docs/42) 판정용, coordinated는 탐색(docs/43)
+    _write("fleet_selection.json" if quota == "local" else f"fleet_selection_{quota}.json", out)
     return out
 
 
@@ -209,14 +211,16 @@ def _write_table(out: dict[str, Any]) -> None:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     ap = argparse.ArgumentParser(description="엣지 다중 장치 시뮬레이션·에너지 모델(docs/42)")
-    ap.add_argument("stage", choices=["selection", "closed", "energy", "report"])
+    ap.add_argument("stage", choices=["selection", "coordsel", "closed", "energy", "report"])
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
     cfg = V4Config(workers=a.workers)
-    if a.stage in ("selection", "closed"):
+    if a.stage in ("selection", "coordsel", "closed"):
         prepare(cfg)
     if a.stage == "selection":
         stage_selection(cfg)
+    elif a.stage == "coordsel":
+        stage_selection(cfg, quota="coordinated")
     elif a.stage == "closed":
         stage_closed(cfg)
     elif a.stage == "energy":

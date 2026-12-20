@@ -65,3 +65,25 @@ def test_selection_summary() -> None:
     mask = np.array([1, 1, 0, 0, 0, 0, 0, 0], bool)
     s = selection_summary(mask, y, group, (2, 3), ref_mask=mask)
     assert s["hazard_share"] == 0.5 and s["hazard_episode_coverage"] == 0.5 and s["jaccard_vs_central"] == 1.0
+
+
+def test_largest_remainder() -> None:
+    from vcp.edge.fleet import largest_remainder
+
+    out = largest_remainder(10, np.array([1.0, 1.0, 1.0]))
+    assert out.sum() == 10 and out.max() - out.min() <= 1
+    capped = largest_remainder(6, np.array([5.0, 1.0, 1.0]), cap=np.array([2, 5, 5]))
+    assert capped.sum() == 6 and capped[0] <= 2
+    assert largest_remainder(0, np.array([1.0, 2.0])).tolist() == [0, 0]
+
+
+@pytest.mark.parametrize("n_dev", [4, 16, 64])
+def test_coordinated_quota_exact_budget(n_dev: int) -> None:
+    group, score, ent, _ = _toy(n_eps=128, seed=n_dev)
+    beta, L, rho = 0.05, 30, 0.9
+    m, info = fleet_select_mask(score, beta, group, L, n_dev, 3, rho, entropy=ent, lam=0.5, quota="coordinated")
+    k_central = max(1, int(round(beta * len(group) / L)))
+    assert info["k_total"] == k_central and info["r_total"] == int(round(rho * k_central))
+    assert int(m.sum()) == k_central * L
+    with pytest.raises(ValueError):
+        fleet_select_mask(score, beta, group, L, n_dev, 3, rho, quota="bad")

@@ -1,0 +1,13 @@
+{
+ "tag": "cloud_xeon4c_cpu",
+ "kind": "score_parity",
+ "machine": "x86_64",
+ "providers": [
+  "CPUExecutionProvider"
+ ],
+ "episodes": 20,
+ "frames": 9000,
+ "max_abs_prob_err": 2.3245811462402344e-06,
+ "max_abs_event_err": 2.115964889526367e-06,
+ "p99_abs_prob_err": 7.301568984985352e-07
+}

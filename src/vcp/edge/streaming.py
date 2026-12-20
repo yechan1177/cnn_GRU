@@ -80,6 +80,7 @@ class StreamingCARE:
     rng: np.random.Generator
     on_evict: Callable[[Any], None] | None = None
     random_only: bool = False
+    reservoir_clips: int | None = None  # 저장소 크기 R을 직접 지정(다중 장치 몫 조정용). None이면 round(ρK)
     _res: list[tuple[float, int, Any]] = field(default_factory=list)  # 최대 힙: (−키, 순번, id)
     _top: list[tuple[float, float, int, Any]] = field(default_factory=list)  # 최소 힙: (점수, 동률 난수, 순번, id)
     _in_res: set = field(default_factory=set)
@@ -94,7 +95,14 @@ class StreamingCARE:
         if not 0.0 <= self.reservoir <= 1.0:
             raise ValueError(f"reservoir는 [0, 1] 범위여야 합니다: {self.reservoir}")
         k = self.budget_clips
-        self.r = k if self.random_only else int(round(self.reservoir * k))
+        if self.reservoir_clips is not None and not 0 <= self.reservoir_clips <= k:
+            raise ValueError(f"reservoir_clips는 [0, K] 범위여야 합니다: {self.reservoir_clips} (K={k})")
+        if self.random_only:
+            self.r = k
+        elif self.reservoir_clips is not None:
+            self.r = int(self.reservoir_clips)
+        else:
+            self.r = int(round(self.reservoir * k))
         self.k_fill = k - self.r
 
     # ------------------------------------------------------------------
@@ -168,11 +176,14 @@ def stream_select_mask(
     entropy: np.ndarray | None = None,
     lam: float = 0.0,
     keys: np.ndarray | None = None,
+    k_clips: int | None = None,
+    r_clips: int | None = None,
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """오프라인 배열을 프레임 순서대로 흘려 스트리밍 선별을 재현한다(검증·시뮬레이션용).
 
     세션 예산 K는 사후 선별과 같은 규칙(K = max(1, round(β·N/L)), 유효 클립 수로 상한)으로 미리 정한다.
     keys를 주면 클립 순서대로 저장소 키로 쓴다(사후 선별 순열과 맞춰 정확 일치를 검증할 때).
+    k_clips·r_clips를 주면 예산 K와 저장소 R을 그 값으로 쓴다(서버가 장치별 몫을 나눠 주는 조정 할당, docs/43).
     반환: (프레임 마스크, 정보 dict: k, r, n_clips, peak_kept).
     """
 
@@ -182,11 +193,15 @@ def stream_select_mask(
     n = len(group)
     starts = clip_starts(group, clip_len)
     n_clips = len(starts)
-    k = min(n_clips, max(1, int(round(budget_ratio * n / clip_len)))) if n_clips else 0
+    if k_clips is not None:
+        k = min(n_clips, int(k_clips))
+    else:
+        k = min(n_clips, max(1, int(round(budget_ratio * n / clip_len)))) if n_clips else 0
     mask = np.zeros(n, dtype=bool)
     if k == 0:
-        return mask, {"k": 0, "r": 0, "n_clips": 0, "peak_kept": 0}
-    sel = StreamingCARE(k, reservoir, rng, random_only=method_score is None)
+        return mask, {"k": 0, "r": 0, "n_clips": n_clips, "peak_kept": 0}
+    r_fix = None if r_clips is None or method_score is None else min(int(r_clips), k)
+    sel = StreamingCARE(k, reservoir, rng, random_only=method_score is None, reservoir_clips=r_fix)
     acc = ClipScoreAccumulator(clip_len, lam if method_score is not None else 0.0)
     start_set = {int(s): i for i, s in enumerate(starts)}
     cur: int | None = None
