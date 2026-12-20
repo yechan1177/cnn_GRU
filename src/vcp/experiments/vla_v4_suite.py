@@ -226,6 +226,11 @@ def select_v4(cfg: V4Config, job: dict[str, Any], P: dict[str, Any], params: dic
         return P["clip"] >= 0
     v3c = cfg.v3()
     s = P["scores"]
+    if m.startswith("care_fleet"):  # 다중 장치 분산 선별(장치 N대 각자 스트리밍 CARE, docs/42)
+        from ..edge.fleet import fleet_select_mask
+
+        mask, _ = fleet_select_mask(s["event_score"], b, P["pool"]["ep"], cfg.clip_len, int(m[len("care_fleet"):]), 1000 + int(job["seed"]), float(v3c.reservoir), entropy=s["entropy"], lam=float(v3c.lam))
+        return mask
     rng = np.random.default_rng(1000 + int(job["seed"]))
     score = {"random_shared": None, "care": s["event_score"], "mix_trigger": (-s["action"]).astype(np.float32), "mix_oracle": s["oracle"].astype(np.float32)}[m]
     ent = s["entropy"] if m == "care" else None

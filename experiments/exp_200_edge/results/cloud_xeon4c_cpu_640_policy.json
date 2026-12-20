@@ -1,0 +1,125 @@
+{
+ "tag": "cloud_xeon4c_cpu_640_policy",
+ "time_utc": "2026-12-20T08:32:14Z",
+ "device": {
+  "machine": "x86_64",
+  "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpu_count": 4,
+  "torch": "2.16.0+cu132",
+  "cuda": false,
+  "onnxruntime": "1.32.0",
+  "ort_providers": [
+   "AzureExecutionProvider",
+   "CPUExecutionProvider"
+  ]
+ },
+ "config": {
+  "detector": "models/checkpoints/yolo3cls_best.pt",
+  "imgsz": 640,
+  "half": false,
+  "device": "cpu",
+  "conf": 0.45,
+  "scorer": "/tmp/claude-0/s/275538032128/scratchpad/edge_models/scorer_w16.onnx",
+  "policy": "/tmp/claude-0/s/275538032128/scratchpad/edge_models/policy_v4.onnx",
+  "policy_every": 1,
+  "providers": "CPUExecutionProvider",
+  "ort_threads": 1,
+  "source": "synthetic",
+  "video": null,
+  "width": 1280,
+  "height": 720,
+  "fps": 15.0,
+  "frames": 600,
+  "warmup": 30,
+  "clip_len": 30,
+  "budget": 0.02,
+  "reservoir": 0.9,
+  "lam": 0.5,
+  "store_dir": "",
+  "tag": "cloud_xeon4c_cpu_640_policy",
+  "out_dir": "experiments/exp_200_edge/results"
+ },
+ "n_frames": 600,
+ "stages": {
+  "capture": {
+   "mean_ms": 0.6501681383321056,
+   "p50_ms": 0.6105675000185329,
+   "p95_ms": 0.9807976999695708,
+   "p99_ms": 1.1541721599672878,
+   "max_ms": 1.2868410000237418
+  },
+  "detector": {
+   "mean_ms": 26.427275758332485,
+   "p50_ms": 26.23709600001689,
+   "p95_ms": 31.68650815003104,
+   "p99_ms": 34.2885737900383,
+   "max_ms": 51.352667000003294
+  },
+  "features": {
+   "mean_ms": 0.05664647500102168,
+   "p50_ms": 0.052299999964589006,
+   "p95_ms": 0.08963089999269869,
+   "p99_ms": 0.10415777997422992,
+   "max_ms": 0.20735800001148164
+  },
+  "scorer": {
+   "mean_ms": 0.38228002166685354,
+   "p50_ms": 0.37148250001450833,
+   "p95_ms": 0.5068454000081601,
+   "p99_ms": 0.5656511300446708,
+   "max_ms": 0.6940640000152598
+  },
+  "select": {
+   "mean_ms": 0.012667091667234823,
+   "p50_ms": 0.010475999999925989,
+   "p95_ms": 0.033116500037522104,
+   "p99_ms": 0.05973613002367982,
+   "max_ms": 0.06950599998845064
+  },
+  "store": {
+   "mean_ms": 1.4761666780790014e-05,
+   "p50_ms": 0.0,
+   "p95_ms": 0.0,
+   "p99_ms": 0.0004171500233951518,
+   "max_ms": 0.0018720000412031368
+  },
+  "policy": {
+   "mean_ms": 1.268716989999253,
+   "p50_ms": 1.1115755000048466,
+   "p95_ms": 1.9024437999775043,
+   "p99_ms": 2.1996336899650255,
+   "max_ms": 2.88561400003573
+  },
+  "total": {
+   "mean_ms": 28.170558711665592,
+   "p50_ms": 27.821247499986157,
+   "p95_ms": 33.903577900008486,
+   "p99_ms": 36.37177152001243,
+   "max_ms": 53.59377900003892
+  }
+ },
+ "throughput_fps": 34.696399204238226,
+ "realtime": {
+  "camera_fps": 15.0,
+  "period_ms": 66.66666666666667,
+  "p95_total_ms": 33.903577900008486,
+  "headroom_p95": 0.4914463314998727,
+  "deadline_miss_rate": 0.0
+ },
+ "memory": {
+  "peak_rss_mb": 951.14453125,
+  "rss_before_mb": 861.515625,
+  "gpu_peak_alloc_mb": null
+ },
+ "power": {},
+ "selection": {
+  "budget_clips": 1,
+  "reservoir_clips": 1,
+  "clips_seen": 21,
+  "chosen": 1,
+  "peak_kept_clips": 1,
+  "evicted": 20,
+  "stored_frame_ratio": 0.05
+ }
+}

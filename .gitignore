@@ -90,6 +90,15 @@ experiments/*
 experiments/exp_1*/*
 !experiments/exp_1*/summary/
 !experiments/exp_1*/summary/**
+# 엣지 트랙(exp_2xx): 요약·표·보드 실측 결과를 추적한다(docs/41·42)
+!experiments/exp_2*/
+experiments/exp_2*/*
+!experiments/exp_2*/summary/
+!experiments/exp_2*/summary/**
+!experiments/exp_2*/tables/
+!experiments/exp_2*/tables/**
+!experiments/exp_2*/results/
+!experiments/exp_2*/results/**
 
 # Paper: 원고(md)와 그림만 추적, 빌드 산출물은 무시
 paper/*
