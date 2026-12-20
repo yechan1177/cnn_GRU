@@ -13,6 +13,13 @@
 4. 하이브리드 룰 게이트로 최종 태그를 보정한다.
 5. UI에서 순수 모델 예측과 최종 하이브리드 결과를 함께 확인한다.
 
+## 2026-12 엣지 트랙: 온디바이스 수집 시점 큐레이션(진행 중)
+
+현장 장치(Jetson Orin Nano)에서 카메라 스트림을 받아 실시간으로 학습 데이터를 고르는 경로를 실측한다. 계획은 [docs/41](docs/41_엣지트랙_계획.md)에 있다.
+- 스트리밍 CARE(`src/vcp/edge/`): 고정 메모리(보관 ≤ R+K 클립)로 동작하며, 사후 선별과 같은 선택을 한다(테스트 `tests/test_edge_streaming.py`).
+- 보드 실측 키트: [scripts/edge/README_JETSON.md](scripts/edge/README_JETSON.md). 결과는 `experiments/exp_200_edge/results/`에 쌓는다.
+- 목표 학술지: IEEE Embedded Systems Letters(선행) → IEEE IoT-J/FGCS(메인).
+
 ## 2026-10 핵심 지표(KPI) 기반 4단계 사전 등록 검증(v3·v4)
 
 원고는 7개 핵심 지표(K1~K7, [docs/33](docs/33_v3_핵심지표_벤치마크_개선계획.md)) 중심으로 구성했다. 실험은 단계마다 사전 등록한 뒤 실행했다.

@@ -108,3 +108,7 @@ paper/figures/*
 
 # Claude Code 서브 에이전트 작업용 git worktree(로컬 전용)
 .claude/worktrees/
+
+# 엣지 실측용 내보낸 모델(장치에서 생성)
+edge_models/
+*.engine
