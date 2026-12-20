@@ -25,12 +25,13 @@ logger = logging.getLogger("export_onnx")
 class _ScorerWrap(torch.nn.Module):
     """[1, W, 32] 특징 창 → 맥락 확률 [1, 6](소프트맥스)."""
 
-    def __init__(self, model: torch.nn.Module) -> None:
+    def __init__(self, model: torch.nn.Module, temperature: float = 1.0) -> None:
         super().__init__()
         self.m = model
+        self.t = float(temperature)  # 학습 후 보정한 온도(체크포인트 info). 무작위 초기화면 1
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return torch.softmax(self.m(x)["context_logits"], dim=-1)
+        return torch.softmax(self.m(x)["context_logits"] / self.t, dim=-1)
 
 
 class _PolicyWrap(torch.nn.Module):
@@ -49,14 +50,18 @@ def export_scorer(out: Path, ckpt: Path | None, opset: int) -> dict:
 
     spec = scorer_spec()
     dim = get_feature_spec(spec.feature_version).dim
-    model = build_model(spec, dim, 6).eval()
-    if ckpt is not None:
-        state = torch.load(ckpt, map_location="cpu")
-        model.load_state_dict(state.get("state_dict", state))
+    temp = 1.0
+    if ckpt is not None:  # 학습 체크포인트({"info", "state"}, vla_curation_suite.train_scorer 형식)와 보정 온도를 그대로 쓴다
+        from vcp.experiments.vla_curation_suite import load_scorer
+
+        model, info = load_scorer(ckpt)
+        temp = float(info.get("temperature", 1.0))
+    else:
+        model = build_model(spec, dim, 6).eval()
     x = torch.randn(1, spec.window, dim)
     path = out / "scorer_w16.onnx"
-    torch.onnx.export(_ScorerWrap(model), (x,), str(path), input_names=["features"], output_names=["probs"], opset_version=opset, dynamo=False)
-    return {"path": str(path), "params": count_parameters(model), "window": spec.window, "feature_dim": dim, "weights": "checkpoint" if ckpt else "random_init"}
+    torch.onnx.export(_ScorerWrap(model, temp), (x,), str(path), input_names=["features"], output_names=["probs"], opset_version=opset, dynamo=False)
+    return {"path": str(path), "params": count_parameters(model), "window": spec.window, "feature_dim": dim, "temperature": temp, "weights": str(ckpt) if ckpt else "random_init"}
 
 
 def export_policy(out: Path, ckpt: Path | None, opset: int) -> dict:

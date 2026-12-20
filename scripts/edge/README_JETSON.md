@@ -44,9 +44,27 @@ bash scripts/edge/run_matrix.sh 25W      # 인자는 결과 파일 이름에 붙
 - 목표와 판정 규칙은 docs/42에 미리 고정되어 있습니다.
 - 실제 주행 영상으로 재려면 `bench_pipeline.py --source video --video <파일>`을 쓰세요.
 
+## 3b. 학습 점수기로 하는 추가 확인(선택, 각 수 분)
+학습한 점수기 ONNX(보정 온도 포함)와 확인 자료는 `models/edge/`에 들어 있습니다.
+```bash
+# (1) 엣지 점수 = 클라우드 점수: 풀 에피소드 20개를 프레임 단위로 흘려 오차를 기록
+PYTHONPATH=src python3 scripts/edge/check_score_parity.py --scorer models/edge/scorer_w16_trained.onnx \
+    --fixture models/edge/parity_fixture.npz --providers CUDAExecutionProvider,CPUExecutionProvider --tag <보드>_<모드>
+# (2) 실주행 영상(comma.ai speedchallenge) 스트림 시연: 디코딩→검출→점수→스트리밍 선별, 사후 선별과 비트 일치 확인
+mkdir -p data/raw/comma_speedchallenge && cd data/raw/comma_speedchallenge
+curl -L -o train.txt https://raw.githubusercontent.com/commaai/speedchallenge/master/data/train.txt
+curl -L -o train.mp4 https://media.githubusercontent.com/media/commaai/speedchallenge/master/data/train.mp4
+cd ../../..
+PYTHONPATH=src python3 scripts/edge/comma_stream_demo.py --video data/raw/comma_speedchallenge/train.mp4 \
+    --speed data/raw/comma_speedchallenge/train.txt --scorer models/edge/scorer_w16_trained.onnx \
+    --detector yolo3cls_640_fp16.engine --device 0 --tag <보드>_<모드>
+```
+- `comma_stream_demo.py`는 20 fps 영상 20,400프레임 전체를 처리합니다. `--max-frames`로 줄일 수 있습니다.
+- 결과는 `experiments/exp_200_edge/results/<태그>_score_parity.json`, `<태그>_comma_stream.json`에 저장됩니다.
+
 ## 4. 결과 올리기
 ```bash
-git add experiments/exp_200_edge/results/*.json
+git add experiments/exp_200_edge/results/
 git commit -m "Jetson 실측 결과(<모드>)" && git push origin claude/magical-faraday-8wqdto
 ```
 

@@ -121,3 +121,9 @@ paper/figures/*
 # 엣지 실측용 내보낸 모델(장치에서 생성)
 edge_models/
 *.engine
+
+# 엣지 배포용 소형 모델·확인 자료(학습 점수기 ONNX 약 235 KB, 점수 일치 확인 자료)는 추적한다(docs/41·42)
+!models/edge/
+!models/edge/*.onnx
+!models/edge/*.npz
+!models/edge/*.json

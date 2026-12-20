@@ -209,7 +209,7 @@ class Pipeline:
         if self.scorer is not None:
             win = np.stack(list(self.window), 0)
             if len(win) < 16:
-                win = np.concatenate([np.repeat(win[:1], 16 - len(win), 0), win], 0)
+                win = np.concatenate([np.zeros((16 - len(win), win.shape[1]), win.dtype), win], 0)  # 세션 시작은 0 벡터 패딩(학습·클라우드 점수화 규칙 window_index와 같음)
             p = self.scorer.run(None, {"features": win[None].astype(np.float32)})[0][0]
             e = float(p[2] + p[3])  # P(경고) + P(강한 제동)
             u = float(-(np.clip(p, 1e-12, 1) * np.log(np.clip(p, 1e-12, 1))).sum() / np.log(len(p)))
