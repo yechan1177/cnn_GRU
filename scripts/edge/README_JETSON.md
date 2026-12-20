@@ -10,7 +10,7 @@
 ```bash
 git clone <이 저장소> && cd cnn_GRU && git checkout claude/magical-faraday-8wqdto
 python3 -m venv --system-site-packages .venv && source .venv/bin/activate
-pip install numpy pyyaml pillow onnx ultralytics
+pip install numpy pyyaml pillow onnx ultralytics pytest
 ```
 - PyTorch·torchvision·onnxruntime-gpu는 **JetPack 버전에 맞는 NVIDIA 제공 휠**을 설치합니다.
   - 기준 문서: Ultralytics "NVIDIA Jetson" 가이드, NVIDIA Jetson AI Lab pip 인덱스
@@ -39,6 +39,9 @@ bash scripts/edge/run_matrix.sh 25W      # 인자는 결과 파일 이름에 붙
 ```
 - 기본 900프레임(15fps 기준 1분)입니다. `FRAMES=1800 bash ...`로 늘릴 수 있습니다.
 - tegrastats가 있으면 전력(mW), RAM, GPU 사용률을 함께 기록합니다(sudo 없이 실행되는지 확인).
+- 각 조합은 처리 시작 전 10초 동안 대기 전력을 먼저 잽니다(`power_idle`, E4 증가분 기준). `--idle-s 0`으로 끌 수 있습니다.
+- 마지막에 `tests/test_edge_streaming.py`를 보드에서 돌려 `<보드>_<모드>_e5_pytest.txt`에 저장합니다(E5, 사후 선별과 비트 일치).
+- 목표와 판정 규칙은 docs/42에 미리 고정되어 있습니다.
 - 실제 주행 영상으로 재려면 `bench_pipeline.py --source video --video <파일>`을 쓰세요.
 
 ## 4. 결과 올리기

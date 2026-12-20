@@ -271,6 +271,7 @@ def main() -> None:
     ap.add_argument("--fps", type=float, default=15.0, help="카메라 프레임률(실시간 여유도 계산용)")
     ap.add_argument("--frames", type=int, default=600)
     ap.add_argument("--warmup", type=int, default=30)
+    ap.add_argument("--idle-s", type=float, default=10.0, help="파이프라인 시작 전 대기 전력 측정 시간(초, E4 증가분 기준, docs/42). 0이면 생략")
     ap.add_argument("--clip-len", type=int, default=30)
     ap.add_argument("--budget", type=float, default=0.02)
     ap.add_argument("--reservoir", type=float, default=0.9)
@@ -284,6 +285,12 @@ def main() -> None:
     pipe = Pipeline(a)
     tm: dict[str, list[float]] = {k: [] for k in STAGES}
     frames = frame_source(a.source, a.video, a.frames + a.warmup, (a.width, a.height))
+    power_idle: dict[str, Any] = {}
+    if a.idle_s > 0:  # 모델 적재 뒤, 처리 시작 전 대기 전력(E4 기준선)
+        tg_idle = Tegrastats()
+        if tg_idle.start():
+            time.sleep(a.idle_s)
+            power_idle = tg_idle.stop()
     tg = Tegrastats()
     have_tg = False
     rss0 = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -325,6 +332,7 @@ def main() -> None:
         "realtime": {"camera_fps": a.fps, "period_ms": period_ms, "p95_total_ms": stages["total"]["p95_ms"], "headroom_p95": 1 - stages["total"]["p95_ms"] / period_ms, "deadline_miss_rate": float(np.mean(np.asarray(tm["total"]) * 1000 > period_ms))},
         "memory": {"peak_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, "rss_before_mb": rss0 / 1024.0, "gpu_peak_alloc_mb": gpu_mem},
         "power": power,
+        "power_idle": power_idle,
         "selection": {"budget_clips": pipe.sel.budget_clips, "reservoir_clips": pipe.sel.r, "clips_seen": pipe.sel.n_seen, "chosen": len(chosen), "peak_kept_clips": pipe.sel.peak_kept, "evicted": pipe.evicted, "stored_frame_ratio": len(chosen) * a.clip_len / max(1, n)},
     }
     out = Path(a.out_dir)

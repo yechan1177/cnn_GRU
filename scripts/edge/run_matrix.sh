@@ -25,4 +25,7 @@ run full_policy --detector $D --imgsz 640 --device 0 --half --policy $M/policy_v
 run full_store --detector $D --imgsz 640 --device 0 --half --policy $M/policy_v4.onnx --store-dir /tmp/care_clips
 # 5) 검출 없이 점수기·선별·정책만(경량 경로 상한)
 run no_detector --detector "" --policy $M/policy_v4.onnx
+# 6) E5 정확성: 보드 수치 환경에서 스트리밍 = 사후 선별 비트 일치 테스트(docs/42)
+OUT=experiments/exp_200_edge/results/${BOARD}_${MODE}_e5_pytest.txt
+$PY -m pytest -q tests/test_edge_streaming.py > "$OUT" 2>&1 && echo "E5 통과" || echo "E5 실패(내용: $OUT)"
 echo "완료: experiments/exp_200_edge/results/"

@@ -28,7 +28,7 @@ from .vla_curation_suite import HAZARD_IDS, _json_default, chunk_targets, clip_i
 logger = logging.getLogger(__name__)
 
 SEED_BASES_V4 = {
-    "driving": {"dev": 160000, "devcf": 170000, "test": 1000000, "cf": 1050000, "test3": 1200000, "cf3": 1250000, "test4": 1400000, "cf4": 1450000},
+    "driving": {"dev": 160000, "devcf": 170000, "test": 1000000, "cf": 1050000, "test3": 1200000, "cf3": 1250000, "test4": 1400000, "cf4": 1450000, "test5": 1600000},  # test5: 엣지 다중 장치 확증(docs/42)
     "robot": {"dev": 460000, "devcf": 470000, "test": 1100000, "cf": 1150000, "test3": 1300000, "cf3": 1350000},  # AMR 개발 세트는 셀당 4개
 }
 
@@ -126,7 +126,7 @@ def eval_specs(cfg: V4Config, eval_set: str) -> list[Any]:
     from ..vla.closed_loop import make_test_specs
 
     base = SEED_BASES_V4[cfg.domain][eval_set]
-    per = {"dev": cfg.dev_per_cell, "devcf": cfg.devcf_per_cell, "test": cfg.test_per_cell, "cf": cfg.cf_per_cell, "test3": cfg.test_per_cell, "cf3": cfg.cf_per_cell, "test4": cfg.test_per_cell, "cf4": cfg.cf_per_cell}[eval_set]
+    per = {"dev": cfg.dev_per_cell, "devcf": cfg.devcf_per_cell, "test": cfg.test_per_cell, "cf": cfg.cf_per_cell, "test3": cfg.test_per_cell, "cf3": cfg.cf_per_cell, "test4": cfg.test_per_cell, "cf4": cfg.cf_per_cell, "test5": cfg.test_per_cell}[eval_set]
     return make_test_specs(cfg.domain, per, base, counterfactual=eval_set in ("devcf", "cf", "cf3", "cf4"))
 
 
