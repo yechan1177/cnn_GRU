@@ -42,6 +42,7 @@ bash scripts/edge/run_matrix.sh 25W      # 인자는 결과 파일 이름에 붙
 - 각 조합은 처리 시작 전 10초 동안 대기 전력을 먼저 잽니다(`power_idle`, E4 증가분 기준). `--idle-s 0`으로 끌 수 있습니다.
 - 마지막에 `tests/test_edge_streaming.py`를 보드에서 돌려 `<보드>_<모드>_e5_pytest.txt`에 저장합니다(E5, 사후 선별과 비트 일치).
 - 목표와 판정 규칙은 docs/42에 미리 고정되어 있습니다.
+- `trt640_fp16_scorercpu`(점수기 CPU)와 `trt640_fp16_scorercpu_s2`(점수기 2프레임마다, 사이 값 유지)는 docs/42 뒤에 추가한 E2 대안 조합입니다. 시뮬레이터 예측과 추가 이유는 docs/44에 있습니다. 주 판정은 docs/42대로 `trt640_fp16`으로 합니다.
 - 실제 주행 영상으로 재려면 `bench_pipeline.py --source video --video <파일>`을 쓰세요.
 
 ## 3b. 학습 점수기로 하는 추가 확인(선택, 각 수 분)

@@ -165,6 +165,7 @@ class Pipeline:
         self.clip_id = 0
         self.evicted = 0
         self.sel = StreamingCARE(min(self.budget, n_clips), a.reservoir, np.random.default_rng(0), on_evict=self._evict)
+        self.last_eu: tuple[float, float] = (0.0, 0.0)
         self.feat_hist: deque = deque(maxlen=15)
         self.speed_hist: deque = deque(maxlen=15)
         if self.store_dir:
@@ -205,14 +206,15 @@ class Pipeline:
         x = np.asarray(self.feat.update(FrameDetections(t, t / self.a.fps, w, h, boxes)), dtype=np.float32)
         self.window.append(x)
         t2 = time.perf_counter()
-        e = u = 0.0
-        if self.scorer is not None:
+        e, u = self.last_eu
+        if self.scorer is not None and t % self.a.scorer_stride == 0:  # s프레임마다 실행, 사이는 직전 값 유지(클라우드도 같은 규칙이면 선택이 같다, docs/44)
             win = np.stack(list(self.window), 0)
             if len(win) < 16:
                 win = np.concatenate([np.zeros((16 - len(win), win.shape[1]), win.dtype), win], 0)  # 세션 시작은 0 벡터 패딩(학습·클라우드 점수화 규칙 window_index와 같음)
             p = self.scorer.run(None, {"features": win[None].astype(np.float32)})[0][0]
             e = float(p[2] + p[3])  # P(경고) + P(강한 제동)
             u = float(-(np.clip(p, 1e-12, 1) * np.log(np.clip(p, 1e-12, 1))).sum() / np.log(len(p)))
+            self.last_eu = (e, u)
         t3 = time.perf_counter()
         if self.store_dir is not None:
             self.clip_frames.append(frame)
@@ -262,6 +264,7 @@ def main() -> None:
     ap.add_argument("--scorer", default="edge_models/scorer_w16.onnx")
     ap.add_argument("--policy", default="", help="policy_v4.onnx를 주면 정책 추론도 잰다")
     ap.add_argument("--policy-every", type=int, default=1, help="정책 추론 간격(프레임)")
+    ap.add_argument("--scorer-stride", type=int, default=1, help="점수기 실행 간격(프레임). 사이 프레임은 직전 점수 유지(docs/44)")
     ap.add_argument("--providers", default="TensorrtExecutionProvider,CUDAExecutionProvider,CPUExecutionProvider")
     ap.add_argument("--ort-threads", type=int, default=1)
     ap.add_argument("--source", choices=("synthetic", "video"), default="synthetic")

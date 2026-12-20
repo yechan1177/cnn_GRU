@@ -1,0 +1,19 @@
+{
+ "measured": {
+  "mean_ms": 35.600281934119614,
+  "p95_ms": 46.61344824999105,
+  "miss_rate": 0.02676470588235294
+ },
+ "sim": {
+  "no_spike": {
+   "service_mean_ms": 35.571813283002214,
+   "service_p95_ms": 46.42438602152382,
+   "service_miss_rate": 0.019009803921568626
+  },
+  "spike_mid": {
+   "service_mean_ms": 35.65494063414836,
+   "service_p95_ms": 46.6848863643895,
+   "service_miss_rate": 0.021803921568627455
+  }
+ }
+}

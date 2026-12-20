@@ -17,6 +17,9 @@ run pt640_fp16      --detector $D --imgsz 640 --device 0 --half
 [ -f yolo3cls_640_fp16.engine ] && run trt640_fp16 --detector yolo3cls_640_fp16.engine --imgsz 640
 [ -f yolo3cls_640_int8.engine ] && run trt640_int8 --detector yolo3cls_640_int8.engine --imgsz 640
 [ -f yolo3cls_320_fp16.engine ] && run trt320_fp16 --detector yolo3cls_320_fp16.engine --imgsz 320
+# 1b) 문헌 기반 시뮬레이터(docs/44)가 GPU 점수기의 E2 미달을 예측해 추가한 조합(주 조합 + 점수기 CPU). docs/42 주 조합 판정은 그대로 두고 함께 보고한다
+[ -f yolo3cls_640_fp16.engine ] && run trt640_fp16_scorercpu --detector yolo3cls_640_fp16.engine --imgsz 640 --providers CPUExecutionProvider
+[ -f yolo3cls_640_fp16.engine ] && run trt640_fp16_scorercpu_s2 --detector yolo3cls_640_fp16.engine --imgsz 640 --providers CPUExecutionProvider --scorer-stride 2
 # 2) 점수기 실행 장치(CPU vs GPU)
 run scorer_cpu --detector $D --imgsz 640 --device 0 --half --providers CPUExecutionProvider
 # 3) 정책 탑재 추론까지(제어 주기 = 카메라 프레임마다)
