@@ -13,8 +13,10 @@ ESL 레터를 IEEE Internet of Things Journal 정규 논문으로 넓힌다. 이
 - [x] 2단계 몫 조정 프로토콜(시작: 길이 상한 → 보관 상한, 종료: 실제 길이 → 몫) 구현, 불균등 장치 배정, Webster 배분
 - [x] 테스트(정리 3, 프로토콜 = 오라클 조정 할당 비트 일치, 보관 상한)
 - [x] 사전 등록 docs/46(H1~H5) 커밋·푸시 후 실행(675a13b)
-- [ ] 선별 수준 분석(불균등 장치, N ∈ {1, …, 128})
-- [ ] 폐루프(test6, 시드 5개): full, random_shared, care, care_fleet128, care_fleet128c, care_fleet128h
-- [ ] 결과 보고 docs/47
+- [x] 선별 수준 분석(불균등 장치, N ∈ {1, …, 128}): H4·H5 달성
+- [x] 폐루프(test6, 시드 5개): full, random_shared, care, care_fleet128, care_fleet128c, care_fleet128h → H1·H2·H3 달성
+- [x] 결과 보고 docs/47(사후 민감도: t 구간, 선택 집합 겹침 포함), 원고 초록·기여·VI-F·결론 반영
+- [x] 시드 확장 사전 등록 docs/48 + `seed_ext_suite.py` + 테스트(`tests/test_seed_ext.py`)
+- [ ] 시드 확장 실행(시드 5~9, 작업 30개)과 결과 보고 docs/49, 원고 VI-F 〔대기〕 반영
 - [x] IoT-J 한국어 초안 `paper/manuscript_iotj_ko.md`(docs/46 결과·보드 수치 칸은 〔대기〕)
 - [x] docs/41, TASK_074, README 갱신(결과 보고 뒤 한 번 더)
