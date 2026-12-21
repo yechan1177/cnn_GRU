@@ -96,3 +96,52 @@ def test_clip_starts_consistency() -> None:
     group, score, _ = _data(3, n_ep=5, ep_len=95)
     mask, info = stream_select_mask(score, 0.5, group, 30, np.random.default_rng(0), reservoir=0.0)
     assert info["n_clips"] == len(clip_starts(group, 30))
+
+
+@pytest.mark.parametrize("budget,res,lam", [(0.02, 0.9, 0.5), (0.05, 0.5, 0.0), (0.10, 0.0, 0.3), (0.03, 1.0, 0.0)])
+def test_length_bound_only_matches_offline(budget: float, res: float, lam: float) -> None:
+    """정리 3(docs/46): 세션 길이 상한 N̄만 알고 K̄ = K(N̄)로 힙을 유지해도, 실제 길이 N의 사후 선별과 같다."""
+
+    group_full, score_full, ent_full = _data(3, n_ep=60)
+    clip_len = 30
+    starts_full = clip_starts(group_full, clip_len)
+    k_bar = max(1, int(round(budget * len(group_full) / clip_len)))
+    r_bar = int(round(res * k_bar))
+    for n_ep in (5, 17, 33, 60):
+        n = n_ep * 223
+        group, score, ent = group_full[:n], score_full[:n], ent_full[:n]
+        off = select_shared(score, budget, group, clip_len, np.random.default_rng(11), reservoir=res, entropy=ent, lam=lam)
+        starts, k, r, perm = _shared_plan(budget, group, clip_len, np.random.default_rng(11), res)
+        keys = np.empty(len(starts))
+        keys[perm] = (np.arange(len(starts)) + 0.5) / len(starts)
+        on, info = stream_select_mask(score, budget, group, clip_len, np.random.default_rng(2), reservoir=res, entropy=ent, lam=lam, keys=keys, k_cap=k_bar, r_cap=r_bar)
+        assert info["k"] == k and info["r"] == r
+        assert info["peak_kept"] <= k_bar + r_bar
+        assert np.array_equal(on, off), n_ep
+    assert len(starts_full) >= k_bar
+
+
+def test_length_bound_violation_raises() -> None:
+    group, score, ent = _data(4)
+    with pytest.raises(ValueError):
+        stream_select_mask(score, 0.05, group, 30, np.random.default_rng(0), reservoir=0.9, entropy=ent, lam=0.5, k_cap=2, r_cap=1)
+    sel = StreamingCARE(5, 0.6, np.random.default_rng(0), flexible=True)
+    for c in range(20):
+        sel.offer(c, float(c))
+    with pytest.raises(ValueError):
+        sel.finalize(6, 3)
+    with pytest.raises(ValueError):
+        StreamingCARE(5, 0.6, np.random.default_rng(0)).finalize(4, 2)
+
+
+def test_flexible_finalize_releases_reservoir_overflow_to_score_part() -> None:
+    """R < R̄로 끝나면 키 순위 R+1~R̄ 클립도 점수 몫 후보가 된다(사후 선별과 같은 규칙)."""
+
+    sel = StreamingCARE(6, 1.0, np.random.default_rng(0), flexible=True)
+    keys = [0.1, 0.2, 0.3, 0.9, 0.8, 0.7, 0.6, 0.5]
+    scores = [0.0, 0.0, 9.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+    for c, (k, s) in enumerate(zip(keys, scores)):
+        sel.offer(c, s, key=k)
+    chosen = sel.finalize(3, 1)
+    assert chosen[0] == 0  # 키 최솟값 1개
+    assert set(chosen[1:]) == {2, 7}  # 저장소 밖 점수 상위 2개(키 순위 3위였던 클립 2 포함)

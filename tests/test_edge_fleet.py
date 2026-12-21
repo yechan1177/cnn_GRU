@@ -87,3 +87,54 @@ def test_coordinated_quota_exact_budget(n_dev: int) -> None:
     assert int(m.sum()) == k_central * L
     with pytest.raises(ValueError):
         fleet_select_mask(score, beta, group, L, n_dev, 3, rho, quota="bad")
+
+
+@pytest.mark.parametrize("assign", ["round_robin", "hetero"])
+@pytest.mark.parametrize("n_dev", [3, 16, 64])
+@pytest.mark.parametrize("random_only", [False, True])
+def test_two_phase_equals_coordinated(assign: str, n_dev: int, random_only: bool) -> None:
+    """명제 1(docs/46): 길이 상한만 먼저 알리고 끝에 실제 길이를 알리는 2단계 프로토콜은 오라클 조정 할당과 비트 단위로 같다."""
+
+    rng = np.random.default_rng(5)
+    lens = rng.integers(60, 900, size=150)
+    group = np.repeat(np.arange(150), lens)
+    score = None if random_only else rng.random(len(group))
+    ent = None if random_only else rng.random(len(group))
+    kw = dict(entropy=ent, lam=0.0 if random_only else 0.5, assign=assign)
+    m_c, i_c = fleet_select_mask(score, 0.02, group, 30, n_dev, 1003, 0.9, quota="coordinated", **kw)
+    m_t, i_t = fleet_select_mask(score, 0.02, group, 30, n_dev, 1003, 0.9, quota="two_phase", length_slack=1.0, **kw)
+    assert not i_t["caps_binding"]
+    assert i_t["k_dev"] == i_c["k_dev"] and i_t["r_dev"] == i_c["r_dev"]
+    assert np.array_equal(m_t, m_c)
+    k_glob = max(1, int(round(0.02 * len(group) / 30)))
+    assert i_t["k_total"] == k_glob
+    for p, kc, rc in zip(i_t["peak_kept_dev"], i_t["k_cap_dev"], i_t["r_cap_dev"]):
+        assert p <= kc + rc
+
+
+def test_hetero_assignment_is_deterministic_and_skewed() -> None:
+    from vcp.edge.fleet import assign_devices_hetero
+
+    group = np.repeat(np.arange(1200), 5)
+    a = assign_devices_hetero(group, 128, [1000, 128, 7])
+    b = assign_devices_hetero(group, 128, [1000, 128, 7])
+    assert np.array_equal(a, b)
+    cnt = np.bincount(a, minlength=128)
+    assert cnt.max() > 3 * max(1, int(np.median(cnt)))
+
+
+def test_webster_sum_cap_and_house_monotone() -> None:
+    from vcp.edge.fleet import webster
+
+    rng = np.random.default_rng(0)
+    for _ in range(30):
+        w = rng.integers(100, 5000, size=int(rng.integers(3, 40))).astype(float)
+        prev = webster(0, w)
+        for k in range(1, 120):
+            cur = webster(k, w)
+            assert cur.sum() == k
+            assert (cur >= prev).all()
+            prev = cur
+    cap = np.array([1, 5, 5])
+    out = webster(8, np.array([100.0, 1.0, 1.0]), cap=cap)
+    assert out.sum() == 8 and (out <= cap).all()

@@ -28,7 +28,7 @@ from .vla_curation_suite import HAZARD_IDS, _json_default, chunk_targets, clip_i
 logger = logging.getLogger(__name__)
 
 SEED_BASES_V4 = {
-    "driving": {"dev": 160000, "devcf": 170000, "test": 1000000, "cf": 1050000, "test3": 1200000, "cf3": 1250000, "test4": 1400000, "cf4": 1450000, "test5": 1600000},  # test5: 엣지 다중 장치 확증(docs/42)
+    "driving": {"dev": 160000, "devcf": 170000, "test": 1000000, "cf": 1050000, "test3": 1200000, "cf3": 1250000, "test4": 1400000, "cf4": 1450000, "test5": 1600000, "test6": 1800000},  # test5: 엣지 다중 장치 확증(docs/42), test6: IoT-J 확장 확증(docs/46)
     "robot": {"dev": 460000, "devcf": 470000, "test": 1100000, "cf": 1150000, "test3": 1300000, "cf3": 1350000},  # AMR 개발 세트는 셀당 4개
 }
 
@@ -126,7 +126,7 @@ def eval_specs(cfg: V4Config, eval_set: str) -> list[Any]:
     from ..vla.closed_loop import make_test_specs
 
     base = SEED_BASES_V4[cfg.domain][eval_set]
-    per = {"dev": cfg.dev_per_cell, "devcf": cfg.devcf_per_cell, "test": cfg.test_per_cell, "cf": cfg.cf_per_cell, "test3": cfg.test_per_cell, "cf3": cfg.cf_per_cell, "test4": cfg.test_per_cell, "cf4": cfg.cf_per_cell, "test5": cfg.test_per_cell}[eval_set]
+    per = {"dev": cfg.dev_per_cell, "devcf": cfg.devcf_per_cell, "test": cfg.test_per_cell, "cf": cfg.cf_per_cell, "test3": cfg.test_per_cell, "cf3": cfg.cf_per_cell, "test4": cfg.test_per_cell, "cf4": cfg.cf_per_cell, "test5": cfg.test_per_cell, "test6": cfg.test_per_cell}[eval_set]
     return make_test_specs(cfg.domain, per, base, counterfactual=eval_set in ("devcf", "cf", "cf3", "cf4"))
 
 
@@ -226,10 +226,17 @@ def select_v4(cfg: V4Config, job: dict[str, Any], P: dict[str, Any], params: dic
         return P["clip"] >= 0
     v3c = cfg.v3()
     s = P["scores"]
-    if m.startswith("care_fleet"):  # 다중 장치 분산 선별(장치 N대 각자 스트리밍 CARE, docs/42)
+    if m.startswith("care_fleet"):  # 다중 장치 분산 선별(장치 N대 각자 스트리밍 CARE, docs/42·46)
+        import re
+
         from ..edge.fleet import fleet_select_mask
 
-        mask, _ = fleet_select_mask(s["event_score"], b, P["pool"]["ep"], cfg.clip_len, int(m[len("care_fleet"):]), 1000 + int(job["seed"]), float(v3c.reservoir), entropy=s["entropy"], lam=float(v3c.lam))
+        mt = re.fullmatch(r"care_fleet(\d+)([ch]?)", m)
+        if mt is None:
+            raise ValueError(f"알 수 없는 다중 장치 방법: {m}")
+        # 접미사 없음: 로컬 할당(docs/42), c: 서버 조정 할당(라운드로빈 배정), h: 불균등 장치 + 2단계 프로토콜(docs/46)
+        quota, assign = {"": ("local", "round_robin"), "c": ("coordinated", "round_robin"), "h": ("two_phase", "hetero")}[mt.group(2)]
+        mask, _ = fleet_select_mask(s["event_score"], b, P["pool"]["ep"], cfg.clip_len, int(mt.group(1)), 1000 + int(job["seed"]), float(v3c.reservoir), entropy=s["entropy"], lam=float(v3c.lam), quota=quota, assign=assign, length_slack=1.0)
         return mask
     rng = np.random.default_rng(1000 + int(job["seed"]))
     score = {"random_shared": None, "care": s["event_score"], "mix_trigger": (-s["action"]).astype(np.float32), "mix_oracle": s["oracle"].astype(np.float32)}[m]
