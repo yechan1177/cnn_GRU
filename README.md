@@ -18,7 +18,7 @@
 현장 장치(Jetson Orin Nano)에서 카메라 스트림을 받아 실시간으로 학습 데이터를 고르는 경로를 실측한다. 계획은 [docs/41](docs/41_엣지트랙_계획.md)에 있다.
 - 스트리밍 CARE(`src/vcp/edge/`): 고정 메모리(보관 ≤ R+K 클립)로 동작하며, 사후 선별과 같은 선택을 한다(테스트 `tests/test_edge_streaming.py`).
 - 보드 실측 키트: [scripts/edge/README_JETSON.md](scripts/edge/README_JETSON.md). 결과는 `experiments/exp_200_edge/results/`에 쌓는다.
-- 사전 등록 [docs/42](docs/42_엣지_사전등록.md), 클라우드 시뮬레이션 결과 [docs/43](docs/43_엣지_시뮬레이션_결과.md), 보드 전 사전 예측(문헌 기반 시뮬레이터) [docs/44](docs/44_엣지_시뮬레이터_사전예측.md), 선행 연구 포지셔닝 [docs/45](docs/45_엣지_선행연구_포지셔닝.md), IoT-J 확장 사전 등록 [docs/46](docs/46_IoTJ_확장_사전등록.md)과 결과 [docs/47](docs/47_IoTJ_확장_결과보고.md), 시드 확장 사전 등록 [docs/48](docs/48_시드확장_사전등록.md), 원고 초안 `paper/manuscript_esl_ko.md`(ESL), `paper/manuscript_iotj_ko.md`(IoT-J)
+- 사전 등록 [docs/42](docs/42_엣지_사전등록.md), 클라우드 시뮬레이션 결과 [docs/43](docs/43_엣지_시뮬레이션_결과.md), 보드 전 사전 예측(문헌 기반 시뮬레이터) [docs/44](docs/44_엣지_시뮬레이터_사전예측.md), 선행 연구 포지셔닝 [docs/45](docs/45_엣지_선행연구_포지셔닝.md), IoT-J 확장 사전 등록 [docs/46](docs/46_IoTJ_확장_사전등록.md)과 결과 [docs/47](docs/47_IoTJ_확장_결과보고.md), 시드 확장 사전 등록 [docs/48](docs/48_시드확장_사전등록.md)과 결과 [docs/49](docs/49_시드확장_결과보고.md), 원고 초안 `paper/manuscript_esl_ko.md`(ESL), `paper/manuscript_iotj_ko.md`(IoT-J)
   - 다중 장치 분산 선별 F1~F4 모두 달성: 장치 64대가 각자 고른 경우와 중앙 선별의 성공률 차이는 +0.001(95% CI [−0.026, +0.026])이다.
   - 엣지 ONNX 점수 = 클라우드 점수(최대 오차 2.3e-6). 실주행 영상 20,400프레임에서 사후 선별과 비트 일치했다.
   - 보드 실측(E1~E7)은 대기 중이다.
