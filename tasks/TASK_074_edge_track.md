@@ -19,4 +19,5 @@
 - [x] E2 위험 진단 → CPU 점수기·점수기 간격(s=2) 조합을 키트에 추가(docs/44 4절)
 - [x] 선행 연구 포지셔닝(docs/45)
 - [ ] 보드 결과로 시뮬레이터 판정(`edge_devsim_suite calibrate`)
-- [ ] ESL 원고 확정, IoT-J 원고
+- [ ] ESL 원고 확정
+- [ ] IoT-J 원고: 한국어 초안 작성(`paper/manuscript_iotj_ko.md`), 추가 연구는 TASK_075
