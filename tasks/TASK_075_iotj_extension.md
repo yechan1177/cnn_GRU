@@ -18,5 +18,7 @@ ESL 레터를 IEEE Internet of Things Journal 정규 논문으로 넓힌다. 이
 - [x] 결과 보고 docs/47(사후 민감도: t 구간, 선택 집합 겹침 포함), 원고 초록·기여·VI-F·결론 반영
 - [x] 시드 확장 사전 등록 docs/48 + `seed_ext_suite.py` + 테스트(`tests/test_seed_ext.py`)
 - [x] 시드 확장 실행(시드 5~9, 작업 30개)과 결과 보고 docs/49, 원고 VI-F 〔대기〕 반영: X1~X4 모두 달성(시드 10개, 부트스트랩·t 구간 하한 ≥ −0.05). 원고 초록·기여 3·VI-A·VI-F(표 5)·한계·결론, ESL 원고 F1·F2 문장 갱신
+- [x] 무작위 대비 우월성 사전 등록 docs/50 + `random_sup_suite.py` + 테스트(`tests/test_random_sup.py`). 비열등 한계 0.05가 무작위와 중앙 CARE의 차이(약 0.03)보다 넓은 약점 대응
+- [ ] 무작위 기준선 시드 5~9 실행(작업 10개)과 결과 보고 docs/51, 원고 VI-F·한계·초록·결론 반영
 - [x] IoT-J 한국어 초안 `paper/manuscript_iotj_ko.md`(docs/46 결과·보드 수치 칸은 〔대기〕)
 - [x] docs/41, TASK_074, README 갱신(결과 보고 뒤 한 번 더)
