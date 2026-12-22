@@ -1,0 +1,29 @@
+{
+ "note": "docs/45 [검증 필요] 6: 최대 나머지(Hamilton) 몫의 Alabama 역설(K→K+1에서 어떤 장치 몫이 줄어드는 경우) 점검",
+ "equal_length_pool_K1_2000_violations": {
+  "8": 0,
+  "16": 0,
+  "32": 0,
+  "64": 0,
+  "128": 0
+ },
+ "random_length": {
+  "trials": 200,
+  "D_range": [
+   4,
+   128
+  ],
+  "frames_range": [
+   100,
+   5000
+  ],
+  "K_range": [
+   1,
+   399
+  ],
+  "pairs": 79800,
+  "hamilton_violations": 5013,
+  "hamilton_rate": 0.06281954887218046,
+  "webster_violations": 0
+ }
+}

@@ -1,5 +1,8 @@
-﻿# Python
+# Python
 .venv/
+.venv*/
+venv/
+env/
 __pycache__/
 .pytest_cache/
 *.pyc
@@ -18,10 +21,8 @@ data/raw/
 data/processed/
 outputs/
 runs/
-experiments/
 artifacts/
 dummy/
-paper/
 proposal/
 research/
 testing_work/
@@ -73,3 +74,56 @@ models/checkpoints/*
 *_manifest.json
 tmp_*.txt
 *.egg-info/
+build/
+dist/
+*.onnx
+*.engine
+*.npz
+*.log
+nohup.out
+
+# Experiments: 무거운 run/체크포인트/캐시는 무시하고 요약 결과(summary)만 추적한다.
+# 기존 exp_0xx(로컬 전용) 폴더는 계속 무시된다.
+experiments/*
+!experiments/README.md
+!experiments/exp_1*/
+experiments/exp_1*/*
+!experiments/exp_1*/summary/
+!experiments/exp_1*/summary/**
+# 엣지 트랙(exp_2xx): 요약·표·보드 실측 결과를 추적한다(docs/41·42)
+!experiments/exp_2*/
+experiments/exp_2*/*
+!experiments/exp_2*/summary/
+!experiments/exp_2*/summary/**
+!experiments/exp_2*/tables/
+!experiments/exp_2*/tables/**
+!experiments/exp_2*/results/
+!experiments/exp_2*/results/**
+
+# Paper: 원고(md)와 그림만 추적, 빌드 산출물은 무시
+paper/*
+!paper/*.md
+!paper/sections/
+!paper/figures/
+!paper/refs/
+!paper/sections_vla/
+!paper/review/
+paper/figures/*
+!paper/figures/*.png
+!paper/figures/*.svg
+
+# Docs 그림 자산은 루트 *.png 규칙에서 제외
+!docs/assets/*.png
+
+# Claude Code 서브 에이전트 작업용 git worktree(로컬 전용)
+.claude/worktrees/
+
+# 엣지 실측용 내보낸 모델(장치에서 생성)
+edge_models/
+*.engine
+
+# 엣지 배포용 소형 모델·확인 자료(학습 점수기 ONNX 약 235 KB, 점수 일치 확인 자료)는 추적한다(docs/41·42)
+!models/edge/
+!models/edge/*.onnx
+!models/edge/*.npz
+!models/edge/*.json

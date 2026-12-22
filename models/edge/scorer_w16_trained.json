@@ -1,0 +1,11 @@
+{
+ "path": "models/edge/scorer_w16_trained.onnx",
+ "params": 57512,
+ "window": 16,
+ "feature_dim": 32,
+ "temperature": 1.1402016844582339,
+ "weights": "experiments/exp_120_vla_v3/cache/scorer_driving.pt",
+ "onnx_ok": true,
+ "source_ckpt": "experiments/exp_120_vla_v3/cache/scorer_driving.pt(재생성, 2026-12-20)",
+ "fixture": "models/edge/parity_fixture.npz(풀 에피소드 20개, 9000프레임)"
+}
